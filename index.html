@@ -11,7 +11,7 @@
     <header>
       <div class="headerRow">
         <h1>Chinese Vocab Handwriting Trainer</h1>
-        <div class="by">by Albert</div>
+        <div class="by">by Albert Yao</div>
       </div>
     </header>
 
@@ -41,7 +41,7 @@
 
         <div class="controls">
           <button id="btnRetry" class="primary">Retry</button>
-          <button id="btnHint">Hint</button>
+          <button id="btnHint">Hint(Word animation)</button>
           <button id="btnReveal">Reveal</button>
           <button id="btnNext">Next</button>
         </div>
@@ -50,7 +50,7 @@
           <summary>Settings</summary>
           <label class="checkbox">
             <input id="toggleShowOutline" type="checkbox" />
-            Show outline (shows the answer)
+            Show outline (shows the answer basically)
           </label>
           <label class="checkbox">
             <input id="toggleRequireCorrect" type="checkbox" checked />
@@ -73,16 +73,16 @@
               <input id="bankName" class="input" placeholder="e.g. Family Trip" />
             </label>
             <label class="field">
-              Entries (one per line)
+              Characters (one per line)
               <textarea
                 id="bankEntries"
                 class="textarea"
                 rows="8"
-                placeholder="Format: hanzi,pinyin,meaning (meaning optional)\n\nExample:\n你,nǐ,you\n好,hǎo,good\n水,shuǐ,water"
+                placeholder="Write words ONE PER LINE, new line every word"
               ></textarea>
             </label>
             <div class="dialogActions">
-              <button id="btnSaveBank" class="primary" value="default">Save bank</button>
+              <button id="btnSaveBank" class="primary" type="button">Save bank</button>
             </div>
             <div class="tiny" id="bankHelp"></div>
           </div>
@@ -95,6 +95,6 @@
       </dialog>
     </main>
 
-    <script type="module" src="app.js?v=3"></script>
+    <script type="module" src="app.js?v=4"></script>
   </body>
 </html>

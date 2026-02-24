@@ -212,6 +212,160 @@ function allBanks() {
   return out;
 }
 
+function pinyinNumberToMarks(input) {
+  // Convert numeric pinyin like "wo3" or "zhi1 dao4" → "wǒ" / "zhī dào"
+  // Best-effort; if it doesn't match expected patterns, return as-is.
+  const toneMap = {
+    a: ["a", "ā", "á", "ǎ", "à"],
+    e: ["e", "ē", "é", "ě", "è"],
+    i: ["i", "ī", "í", "ǐ", "ì"],
+    o: ["o", "ō", "ó", "ǒ", "ò"],
+    u: ["u", "ū", "ú", "ǔ", "ù"],
+    v: ["ü", "ǖ", "ǘ", "ǚ", "ǜ"],
+    ü: ["ü", "ǖ", "ǘ", "ǚ", "ǜ"],
+  };
+
+  const pickVowelIndex = (syllable) => {
+    // Pinyin tone placement rules:
+    // - if contains 'a' or 'e', mark that
+    // - else if contains 'ou', mark 'o'
+    // - else mark the last vowel
+    const lower = syllable.toLowerCase();
+    const vowels = ["a", "e", "o", "i", "u", "v", "ü"];
+    if (lower.includes("a")) return lower.indexOf("a");
+    if (lower.includes("e")) return lower.indexOf("e");
+    if (lower.includes("ou")) return lower.indexOf("o");
+
+    for (let i = lower.length - 1; i >= 0; i--) {
+      if (vowels.includes(lower[i])) return i;
+    }
+    return -1;
+  };
+
+  const convertSyllable = (syl) => {
+    const m = syl.match(/^([a-zA-ZüÜvV:]+)([1-5])$/);
+    if (!m) return syl;
+
+    let base = m[1].replace(/u:/gi, "v");
+    const tone = Number(m[2]);
+    if (tone === 5) return base.replace(/v/g, "ü");
+
+    const idx = pickVowelIndex(base);
+    if (idx < 0) return base.replace(/v/g, "ü");
+
+    const chars = base.split("");
+    const vowel = chars[idx];
+    const key = vowel.toLowerCase();
+    const table = toneMap[key];
+    if (!table) return base.replace(/v/g, "ü");
+
+    const marked = table[tone];
+    chars[idx] = vowel === vowel.toUpperCase() ? marked.toUpperCase() : marked;
+    return chars.join("").replace(/v/g, "ü");
+  };
+
+  return String(input)
+    .split(/\s+/)
+    .filter(Boolean)
+    .map(convertSyllable)
+    .join(" ");
+}
+
+function pickBestDefinition(defMap) {
+  // defMap: { pinyinNumber: "def1; def2; ..." }
+  const bad = ["also written", "variant", "see ", "surname", "abbr.", "also pr."];
+
+  let best = null;
+  let bestScore = -Infinity;
+
+  for (const [p, def] of Object.entries(defMap || {})) {
+    const d = String(def || "");
+    const lower = d.toLowerCase();
+
+    // Prefer "clean"/primary senses.
+    let penalty = 0;
+    for (const k of bad) if (lower.includes(k)) penalty += 40;
+
+    // Prefer richer definitions.
+    const lengthScore = Math.min(d.length, 180);
+
+    // Prefer ones that look like an actual meaning (has semicolons / multiple senses).
+    const senseBonus = (d.match(/;/g) || []).length * 10;
+
+    const score = lengthScore + senseBonus - penalty;
+    if (score > bestScore) {
+      bestScore = score;
+      best = { pinyinRaw: p, defRaw: d };
+    }
+  }
+
+  return best;
+}
+
+function normalizeMeaning(defRaw) {
+  // Prefer a real meaning over cross-references like "see X".
+  const parts = String(defRaw || "")
+    .split(";")
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+  const skipStarts = ["see ", "also written", "also pr.", "variant"];
+
+  for (const p of parts) {
+    const lower = p.toLowerCase();
+    if (skipStarts.some((s) => lower.startsWith(s))) continue;
+    return p;
+  }
+
+  // Fallback
+  return parts[0] || "";
+}
+
+async function cedictLookupV2(term) {
+  // Uses merged v2 data so homographs (好/见/的/...) have multiple pinyin/definitions.
+  const url = `https://cdn.jsdelivr.net/gh/infinyte7/cedict-json/v2/${encodeURIComponent(term)}.json`;
+
+  const res = await fetch(url, { cache: "force-cache" });
+  if (!res.ok) return null;
+  const data = await res.json();
+
+  const defMap = data?.definitions || {};
+  const best = pickBestDefinition(defMap);
+  if (!best) return null;
+
+  return {
+    pinyin: pinyinNumberToMarks(best.pinyinRaw),
+    meaning: normalizeMeaning(best.defRaw),
+  };
+}
+
+async function buildEntriesFromChars(chars, progressCb) {
+  const uniq = chars.filter(Boolean);
+  const entries = [];
+
+  for (let i = 0; i < uniq.length; i++) {
+    const hanzi = uniq[i];
+    progressCb?.(i + 1, uniq.length, hanzi);
+
+    let pinyin = "(unknown)";
+    let meaning = "";
+
+    try {
+      const hit = await cedictLookupV2(hanzi);
+      if (hit) {
+        pinyin = hit.pinyin || pinyin;
+        meaning = hit.meaning || meaning;
+      }
+    } catch {
+      // keep unknown
+    }
+
+    entries.push({ hanzi, pinyin, meaning });
+  }
+
+  return entries;
+}
+
 function setBank(bankKey) {
   const banks = allBanks();
   const bank = banks[bankKey];
@@ -268,29 +422,24 @@ function renderBankSelect() {
 }
 
 function parseBankLines(text) {
+  // One character per line.
   const lines = text
     .split(/\r?\n/)
     .map((l) => l.trim())
     .filter((l) => l && !l.startsWith("#"));
 
-  const entries = [];
-  for (const line of lines) {
-    const parts = line.split(",").map((p) => p.trim());
-    const [hanzi, pinyin, meaning] = parts;
-    if (!hanzi || !pinyin) continue;
-    // Only support single-character practice in this MVP.
-    entries.push({ hanzi: hanzi[0], pinyin, meaning: meaning || "" });
-  }
-  return entries;
+  // Keep only the first character per line to match handwriting trainer.
+  return lines.map((x) => x[0]);
 }
 
 function upsertCustomBank(label, entries) {
   // Use a stable ID based on label.
-  const id = label
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/(^-|-$)/g, "")
-    .slice(0, 40) || `bank-${Date.now()}`;
+  const id =
+    label
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/(^-|-$)/g, "")
+      .slice(0, 40) || `bank-${Date.now()}`;
 
   state.customBanks[id] = { label, entries };
   saveCustomBanks();
@@ -391,28 +540,44 @@ function wireUI() {
     closeDialog();
   });
 
-  $("#btnSaveBank").addEventListener("click", (e) => {
+  $("#btnSaveBank").addEventListener("click", async (e) => {
     e.preventDefault();
 
-    const name = $("#bankName").value.trim();
-    const raw = $("#bankEntries").value;
+    const btn = $("#btnSaveBank");
+    btn.disabled = true;
 
-    if (!name) {
-      $("#bankHelp").textContent = "Please enter a bank name.";
-      return;
+    try {
+      const name = $("#bankName").value.trim();
+      const raw = $("#bankEntries").value;
+
+      if (!name) {
+        $("#bankHelp").textContent = "Please enter a bank name.";
+        return;
+      }
+
+      const chars = parseBankLines(raw);
+      if (!chars.length) {
+        $("#bankHelp").textContent = "No characters found. Put one Chinese character per line.";
+        return;
+      }
+
+      $("#bankHelp").textContent = "Looking up pinyin + English…";
+
+      const built = await buildEntriesFromChars(chars, (n, total, hanzi) => {
+        $("#bankHelp").textContent = `Looking up ${n}/${total}: ${hanzi}`;
+      });
+
+      const key = upsertCustomBank(name, built);
+      renderBankSelect();
+      setBank(key);
+
+      const unknown = built.filter((x) => x.pinyin === "(unknown)").length;
+      $("#bankHelp").textContent = unknown
+        ? `Saved. (${built.length} items) — ${unknown} unknown.`
+        : `Saved. (${built.length} items)`;
+    } finally {
+      btn.disabled = false;
     }
-
-    const entries = parseBankLines(raw);
-    if (!entries.length) {
-      $("#bankHelp").textContent = "No valid entries found. Use lines like: 你,nǐ,you";
-      return;
-    }
-
-    const key = upsertCustomBank(name, entries);
-    renderBankSelect();
-    setBank(key);
-
-    $("#bankHelp").textContent = `Saved. (${entries.length} words)`;
   });
 
   $("#toggleShowOutline").addEventListener("change", () => {
