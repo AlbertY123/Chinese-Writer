@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Chinese Vocab Handwriting Trainer</title>
+    <link rel="stylesheet" href="style.css" />
+    <script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.7.0/dist/hanzi-writer.min.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="headerRow">
+        <h1>Chinese Vocab Handwriting Trainer</h1>
+        <div class="by">by Albert</div>
+      </div>
+    </header>
+
+    <main>
+      <section class="card">
+        <div class="topbar">
+          <label class="bankLabel">
+            Word bank
+            <select id="bankSelect" class="select"></select>
+          </label>
+          <button id="btnManageBanks" class="ghost">Manage banks</button>
+        </div>
+
+        <div class="row">
+          <div>
+            <div class="label">Prompt</div>
+            <div id="prompt" class="prompt">…</div>
+            <div id="meta" class="meta"></div>
+          </div>
+          <div class="progress" id="progress"></div>
+        </div>
+
+        <div class="writerWrap">
+          <div id="writer" class="writer" aria-label="handwriting area"></div>
+          <div class="status" id="status"></div>
+        </div>
+
+        <div class="controls">
+          <button id="btnRetry" class="primary">Retry</button>
+          <button id="btnHint">Hint</button>
+          <button id="btnReveal">Reveal</button>
+          <button id="btnNext">Next</button>
+        </div>
+
+        <details class="settings">
+          <summary>Settings</summary>
+          <label class="checkbox">
+            <input id="toggleShowOutline" type="checkbox" />
+            Show outline (shows the answer)
+          </label>
+          <label class="checkbox">
+            <input id="toggleRequireCorrect" type="checkbox" checked />
+            Require correct before Next
+          </label>
+        </details>
+      </section>
+
+      <dialog id="bankDialog" class="dialog">
+        <form method="dialog" class="dialogInner">
+          <div class="dialogHeader">
+            <h2>Word banks</h2>
+            <button id="btnCloseDialog" class="ghost" value="cancel">Close</button>
+          </div>
+
+          <div class="dialogSection">
+            <h3>Create a bank</h3>
+            <label class="field">
+              Bank name
+              <input id="bankName" class="input" placeholder="e.g. Family Trip" />
+            </label>
+            <label class="field">
+              Entries (one per line)
+              <textarea
+                id="bankEntries"
+                class="textarea"
+                rows="8"
+                placeholder="Format: hanzi,pinyin,meaning (meaning optional)\n\nExample:\n你,nǐ,you\n好,hǎo,good\n水,shuǐ,water"
+              ></textarea>
+            </label>
+            <div class="dialogActions">
+              <button id="btnSaveBank" class="primary" value="default">Save bank</button>
+            </div>
+            <div class="tiny" id="bankHelp"></div>
+          </div>
+
+          <div class="dialogSection">
+            <h3>Your banks</h3>
+            <div id="bankList" class="bankList"></div>
+          </div>
+        </form>
+      </dialog>
+    </main>
+
+    <script type="module" src="app.js?v=3"></script>
+  </body>
+</html>

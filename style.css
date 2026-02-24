@@ -1,0 +1,62 @@
+:root{
+  --bg:#06150f;
+  --card:#0b2218;
+  --text:#eef7f1;
+  --muted:#b8d0c3;
+  --accent:#d4af37; /* gold */
+  --accent2:#2fbf71; /* green */
+  --danger:#ff6b6b;
+  --ok:#2fbf71;
+  --warn:#ffd43b;
+  --border:#164030;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,Noto Sans,sans-serif;background:radial-gradient(1200px 500px at 20% 0%, #0c2b20 0%, var(--bg) 60%);color:var(--text)}
+header{max-width:980px;margin:0 auto;padding:18px 18px 6px}
+.headerRow{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+header h1{margin:0;font-size:22px;letter-spacing:.2px}
+.by{color:var(--accent);font-weight:700}
+main{max-width:980px;margin:0 auto;padding:12px 18px 40px;display:grid;grid-template-columns:1fr;gap:14px}
+.card{background:linear-gradient(180deg, rgba(11,34,24,.95), rgba(11,34,24,.80));border:1px solid var(--border);border-radius:14px;padding:16px;box-shadow:0 14px 34px rgba(0,0,0,0.35)}
+.row{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;margin-top:10px}
+.topbar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.bankLabel{display:flex;align-items:center;gap:10px;color:var(--muted);font-weight:700}
+.label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.prompt{font-size:28px;font-weight:750;margin-top:6px;line-height:1.1}
+.meta{color:var(--muted);margin-top:6px}
+.progress{color:var(--muted);font-size:13px;white-space:nowrap}
+.writerWrap{margin-top:14px}
+.writer{width:280px;height:280px;border:1px dashed rgba(212,175,55,.45);border-radius:12px;background:#06110c}
+.status{margin-top:10px;min-height:22px;color:var(--muted)}
+.controls{margin-top:14px;display:flex;gap:10px;flex-wrap:wrap}
+button{border:1px solid var(--border);background:#071a12;color:var(--text);padding:10px 12px;border-radius:10px;cursor:pointer;font-weight:800}
+button:hover{border-color:rgba(212,175,55,.55)}
+button.primary{background:rgba(47,191,113,.14);border-color:rgba(47,191,113,.45)}
+button.ghost{background:transparent;border-color:rgba(212,175,55,.35);color:var(--accent)}
+button.ghost:hover{border-color:rgba(212,175,55,.65)}
+.select,.input,.textarea{border:1px solid var(--border);background:#06110c;color:var(--text);border-radius:10px;padding:10px 12px}
+.select{padding:10px 38px 10px 12px;font-weight:800}
+.settings{margin-top:14px;color:var(--muted)}
+.checkbox{display:block;margin-top:8px}
+.tiny{color:var(--muted);font-size:12px;margin-top:8px}
+
+/* Dialog */
+.dialog{border:1px solid var(--border);border-radius:14px;background:linear-gradient(180deg, rgba(6,17,12,.98), rgba(6,17,12,.90));color:var(--text);width:min(760px, 96vw)}
+.dialog::backdrop{background:rgba(0,0,0,.65)}
+.dialogInner{padding:14px;margin:0}
+.dialogHeader{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.dialogHeader h2{margin:0}
+.dialogSection{border-top:1px solid rgba(22,64,48,.7);padding-top:12px;margin-top:12px}
+.dialogSection h3{margin:0 0 10px;color:var(--accent)}
+.field{display:block;margin-top:10px;color:var(--muted);font-weight:700}
+.field .input,.field .textarea{width:100%;margin-top:6px}
+.dialogActions{margin-top:10px;display:flex;gap:10px;flex-wrap:wrap}
+.bankList{display:flex;flex-direction:column;gap:8px}
+.bankRow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid rgba(22,64,48,.7);border-radius:12px;background:rgba(11,34,24,.45)}
+.bankRow .name{font-weight:850}
+.bankRow .count{color:var(--muted);font-size:12px}
+.bankRow .actions{display:flex;gap:8px}
+
+@media (min-width: 860px){
+  main{grid-template-columns: 1fr}
+}
